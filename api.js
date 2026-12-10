@@ -13,10 +13,23 @@ const API = (() => {
     if (!j.ok) { const e = new Error(j.error || 'Request failed'); e.code = j.code || 'ERROR'; throw e; }
     return j;
   }
-  const session = {
-    get() { try { return JSON.parse(localStorage.getItem(SKEY)); } catch (e) { return null; } },
-    set(s) { try { localStorage.setItem(SKEY, JSON.stringify(s)); } catch (e) {} },
-    clear() { try { localStorage.removeItem(SKEY); } catch (e) {} },
-  };
+  // Login lasts only for the open page: a refresh or a new visit asks for login again.
+  // The only exception is the admin's own Game <-> Dashboard buttons, which hand the
+  // session to the next page once (sessionStorage, read and deleted on arrival).
+  const session = (() => {
+    let mem = null;
+    try { localStorage.removeItem(SKEY); } catch (e) {}          // drop logins saved by older versions
+    try {
+      const h = sessionStorage.getItem('gm-handoff');
+      sessionStorage.removeItem('gm-handoff');
+      if (h) mem = JSON.parse(h);
+    } catch (e) {}
+    return {
+      get() { return mem; },
+      set(s) { mem = s; },
+      clear() { mem = null; try { sessionStorage.removeItem('gm-handoff'); } catch (e) {} },
+      handoff() { try { if (mem) sessionStorage.setItem('gm-handoff', JSON.stringify(mem)); } catch (e) {} },
+    };
+  })();
   return { call, session, online: () => !!url() };
 })();

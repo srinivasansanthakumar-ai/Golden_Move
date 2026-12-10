@@ -23,10 +23,16 @@
   const persist = () => { try { localStorage.setItem(saveKey(), JSON.stringify(save)); localStorage.setItem('golden-move-sound', JSON.stringify(save.sound)); } catch (e) {} };
   function applyServerProgress(p) {
     if (!p) return;
+    const local = { done: save.done, stars: save.stars, best: save.best };   // may hold results not yet synced
     save.done = {}; save.stars = {}; save.best = {};
     Object.entries(p.levels || {}).forEach(([k, v]) => {
       save.done[k] = true; save.stars[k] = v.stars || 0;
       if (v.best != null) save.best[k] = v.best;
+    });
+    Object.keys(local.done || {}).forEach((k) => {
+      save.done[k] = true;
+      save.stars[k] = Math.max(save.stars[k] || 0, (local.stars || {})[k] || 0);
+      if ((local.best || {})[k] != null) save.best[k] = Math.min(save.best[k] == null ? 999 : save.best[k], local.best[k]);
     });
     const doneIds = Object.keys(save.done).map(Number);
     save.unlocked = Math.max(1, ...doneIds.map((x) => x + 1));
@@ -167,7 +173,30 @@
     render(); hud(); closeAll();
     const hb = $('hint-banner');
     hb.textContent = lvl.tip || ''; hb.classList.toggle('show', !!lvl.tip);
+    save.last = { level: i }; persist();
     sendHeartbeat();
+  }
+  // remember the board mid-level so a refresh or re-login continues from the same position
+  function rememberBoard() {
+    if (solved) return;
+    save.last = { level: cur, pos: pieces.map((p) => [p.x, p.y]), moves, secs, undosLeft: isFinite(undosLeft) ? undosLeft : null,
+      elapsedMs: Date.now() - track.startedAt, firstMs: track.firstMoveAt ? track.firstMoveAt - track.startedAt : null,
+      undos: track.undos, resets: track.resets, boyMoves: track.boyMoves, reversals: track.reversals, touched: [...track.touched] };
+    persist();
+  }
+  function resumeBoard(L) {
+    if (!L || !L.pos || L.level !== cur || L.pos.length !== pieces.length) return false;
+    L.pos.forEach(([x, y], i) => { pieces[i].x = x; pieces[i].y = y; });
+    moves = L.moves || 0; secs = L.secs || 0;
+    if (L.undosLeft != null && !isAdmin()) undosLeft = L.undosLeft;
+    track.startedAt = Date.now() - (L.elapsedMs || 0);
+    track.firstMoveAt = L.firstMs != null ? track.startedAt + L.firstMs : null;
+    Object.assign(track, { undos: L.undos || 0, resets: L.resets || 0, boyMoves: L.boyMoves || 0, reversals: L.reversals || 0 });
+    track.touched = new Set(L.touched || []);
+    relayout(); hud();
+    if (moves) startTimer();
+    save.last = L; persist();
+    return true;
   }
   function snapshot() { return { pos: pieces.map((p) => [p.x, p.y]), moves }; }
   function restore(s) { s.pos.forEach(([x, y], i) => { pieces[i].x = x; pieces[i].y = y; }); moves = s.moves; relayout(); }
@@ -189,6 +218,7 @@
     p.x += dx; p.y += dy;
     lastKeyMove = fromKey ? { p, dx, dy } : null;
     place(p.el, p); sfx.slide(); startTimer(); hud();
+    rememberBoard();
     if (p.isPlayer) { p.el.classList.add('walking'); clearTimeout(p._w); p._w = setTimeout(() => p.el.classList.remove('walking'), 350); }
     if (p.isPlayer && p.y === LEVELS[cur].exit.y && p.x === N - p.width) win();
     return true;
@@ -259,7 +289,7 @@
   // ── undo / reset / skip ────────────────────────────────────────
   function doUndo() {
     if (!undo.length || undosLeft <= 0 || solved) return;
-    restore(undo.pop()); undosLeft--; track.undos++; lastKeyMove = null; hud();
+    restore(undo.pop()); undosLeft--; track.undos++; lastKeyMove = null; hud(); rememberBoard();
   }
   function doReset() {
     if (limit(save.resetsLeft) <= 0 || solved) return;
@@ -296,6 +326,7 @@
     save.best[cur] = Math.min(save.best[cur] || 999, moves);
     save.totalMoves += moves;
     save.unlocked = Math.max(save.unlocked, cur + 1);
+    save.last = { level: Math.min(cur + 1, LEVELS.length - 1) };
     persist(); hud();
     report(lvl, { skipped: false, stars: st });
     el.classList.add('walking'); el.style.transition = 'transform 1s linear';
@@ -472,13 +503,22 @@
   }
   function startGame(fresh) {
     $('admin-choice').classList.remove('open');
-    const first = !Object.keys(save.done).length;
-    loadLevel(isAdmin() ? cur : first ? 0 : Math.min(save.unlocked, LEVELS.length - 1));
+    const first = !Object.keys(save.done).length && !(save.last && save.last.moves);
+    const last = save.last;
+    const frontier = first ? 0 : Math.min(save.unlocked, LEVELS.length - 1);
+    // Admin: the level it was last on. Team: the furthest level it has reached (its last level).
+    let target = frontier;
+    if (last && last.level != null && (isAdmin() || last.level === frontier)) target = last.level;
+    loadLevel(target);
+    const resumed = resumeBoard(last);
+    if (!first && !fresh) toast(resumed ? `Welcome back! Continuing Level ${pad(target)} from move ${moves}` : `Welcome back! Continuing from Level ${pad(target)}`);
     if (first && !isAdmin()) setTimeout(() => open('m-help'), 300);
     if (fresh) toast(`Welcome, ${me.team}! Your password is 1234`);
     startHeartbeat(); flushOutbox();
   }
   $('go-game').addEventListener('click', () => startGame());
+  // admin's Dashboard buttons: carry the login to the dashboard page once
+  [$('btn-dash'), document.querySelector('#admin-choice a.choice-btn')].forEach((a) => a && a.addEventListener('click', () => API.session.handoff()));
   async function logout(silent) {
     const s = API.session.get();
     stopHeartbeat(); stopTimer();

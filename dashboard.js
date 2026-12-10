@@ -27,6 +27,7 @@
   if (!DEMO && (!sess || sess.role !== 'admin')) { location.replace('index.html'); }
   $('logout').addEventListener('click', () => { if (sess && sess.token) API.call('logout', { token: sess.token }).catch(() => {}); API.session.clear(); location.href = 'index.html'; });
   if (DEMO) { $('demo-flag').style.display = 'block'; }
+  $('to-game').addEventListener('click', () => API.session.handoff());
 
   // ── state ─────────────────────────────────────────────────────
   let data = null, selected = null, filter = 'all', query = '', timer = null, lastOk = 0;
