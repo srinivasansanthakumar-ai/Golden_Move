@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d1a">
+<title>THE GOLDEN MOVE — Jewellery Showroom Puzzle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="defs-host"></div>
+<div class="bg-aurora"></div>
+<div class="bg-sparkles" id="bg-sparkles"></div>
+
+<div class="app" id="app">
+  <!-- ── Top bar ── -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-gem">💎</div>
+      <div>
+        <h1>THE GOLDEN MOVE</h1>
+        <p>Jewellery Showroom Puzzle</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="chip-btn" id="btn-levels" aria-label="Levels"><span>▦</span><em>Levels</em></button>
+      <button class="chip-btn" id="btn-help" aria-label="How to play"><span>?</span><em>How to play</em></button>
+      <button class="chip-btn" id="btn-sound" aria-label="Sound"><span id="snd-ico">🔊</span></button>
+      <a class="chip-btn admin-only" id="btn-dash" href="dashboard.html" aria-label="Dashboard"><span>📊</span><em>Dashboard</em></a>
+      <button class="chip-btn user-chip" id="btn-user" aria-label="Account"><span>👥</span><em id="user-name">Guest</em></button>
+    </div>
+  </header>
+
+  <!-- ── Left / top info panel ── -->
+  <aside class="panel info-panel">
+    <div class="level-pill">
+      <span class="lp-label" id="lvl-label">LEVEL</span>
+      <span class="lp-num" id="lvl-num">01</span>
+    </div>
+    <div class="lvl-title" id="lvl-title">—</div>
+    <div class="diff" id="lvl-diff"><span class="diff-bar"><i id="diff-fill"></i></span><b id="diff-text">Easy</b></div>
+    <div class="stats">
+      <div class="stat"><small>MOVES</small><b id="st-moves">0</b></div>
+      <div class="stat"><small>PAR</small><b id="st-par">0</b></div>
+      <div class="stat"><small>TIME</small><b id="st-time">00:00</b></div>
+    </div>
+    <div class="legend">
+      <div><i class="lg gold"></i>Gold — chains &amp; necklaces</div>
+      <div><i class="lg silver"></i>Silver — kolusu (anklets)</div>
+      <div><i class="lg plat"></i>Platinum — chains &amp; bracelets</div>
+      <div><i class="lg dia"></i>Diamond — rings</div>
+      <div><i class="lg chair"></i>Chair — moves all 4 ways</div>
+      <div><i class="lg pillar"></i>Pillar — cannot move</div>
+    </div>
+  </aside>
+
+  <!-- ── Board ── -->
+  <main class="stage">
+    <div class="hint-banner" id="hint-banner"></div>
+    <div class="board-shell">
+      <div class="board-walls">
+        <div class="board" id="board">
+          <div class="floor" id="floor"></div>
+          <div class="pieces" id="pieces"></div>
+        </div>
+        <div class="exit-door" id="exit-door"><span>EXIT</span><i>➜</i></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ── Controls ── -->
+  <nav class="panel controls">
+    <button class="ctrl" id="btn-undo"><span class="ci">↶</span><em>Undo</em><b id="c-undo">3</b></button>
+    <button class="ctrl" id="btn-reset"><span class="ci">⟲</span><em>Reset</em><b id="c-reset">2</b></button>
+    <button class="ctrl" id="btn-skip"><span class="ci">⏭</span><em>Skip</em><b id="c-skip">2</b></button>
+    <div class="progress-mini">
+      <small>SHOWROOM PROGRESS</small>
+      <div class="pm-bar"><i id="pm-fill"></i></div>
+      <span id="pm-text">0 / 15 cleared · ★ 0</span>
+    </div>
+  </nav>
+</div>
+
+<!-- Login / Register -->
+<div class="auth" id="auth">
+  <div class="auth-card">
+    <div class="auth-brand"><div class="brand-gem">💎</div><div><h2>THE GOLDEN MOVE</h2><p>Jewellery Showroom Puzzle</p></div></div>
+    <div class="tabs" role="tablist">
+      <button class="tab on" data-tab="login" role="tab">Login</button>
+      <button class="tab" data-tab="register" role="tab">Register</button>
+    </div>
+    <form class="pane on" id="f-login" data-pane="login" autocomplete="on">
+      <label>Team name / ID<input id="l-id" name="username" autocomplete="username" required maxlength="40" placeholder="Your team name"></label>
+      <label>Password<input id="l-pw" name="password" type="password" autocomplete="current-password" required maxlength="40" placeholder="Team password is 1234"></label>
+      <button class="cta" type="submit" id="l-go">Login</button>
+    </form>
+    <form class="pane" id="f-register" data-pane="register" autocomplete="off">
+      <label>Team name<input id="r-team" required maxlength="40" placeholder="e.g. Gold Rush"></label>
+      <label>Number of members
+        <select id="r-count"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+      </label>
+      <div class="members" id="r-members"></div>
+      <p class="note">Your team logs in with the team name and password <b>1234</b>.</p>
+      <button class="cta" type="submit" id="r-go">Register team</button>
+    </form>
+    <p class="auth-msg" id="auth-msg" role="alert"></p>
+    <div class="offline-note" id="offline-note">
+      <b>Backend not connected.</b> Add your Apps Script URL in <code>config.js</code> to save teams to the Google Sheet.
+      <button class="cta ghost" id="btn-offline" type="button">Practice offline</button>
+    </div>
+  </div>
+</div>
+
+<!-- Admin choice -->
+<div class="auth" id="admin-choice">
+  <div class="auth-card choice">
+    <div class="auth-brand"><div class="brand-gem">👑</div><div><h2>Welcome, Admin</h2><p>Choose where to go</p></div></div>
+    <button class="choice-btn" id="go-game"><span>🎮</span><b>Game</b><small>All levels unlocked · unlimited undo, reset &amp; skip</small></button>
+    <a class="choice-btn" href="dashboard.html"><span>📊</span><b>Dashboard</b><small>Live teams, progress, strategy, briefing &amp; debrief</small></a>
+    <button class="cta ghost" id="admin-logout" type="button">Log out</button>
+  </div>
+</div>
+
+<!-- Account -->
+<div class="modal" id="m-user">
+  <div class="sheet">
+    <div class="sheet-head"><h2 id="u-title">Team</h2><button class="x" data-close>✕</button></div>
+    <p id="u-members" class="u-members"></p>
+    <p id="u-sync" class="u-sync"></p>
+    <button class="cta ghost" id="btn-logout">Log out</button>
+  </div>
+</div>
+
+<!-- Levels sheet -->
+<div class="modal" id="m-levels">
+  <div class="sheet">
+    <div class="sheet-head"><h2>Select Level</h2><button class="x" data-close>✕</button></div>
+    <div class="level-grid" id="level-grid"></div>
+    <p class="sheet-foot">Levels unlock one by one. Difficulty rises from <b>Easy</b> to <b>Expert</b>.</p>
+  </div>
+</div>
+
+<!-- Help -->
+<div class="modal" id="m-help">
+  <div class="sheet">
+    <div class="sheet-head"><h2>How to play</h2><button class="x" data-close>✕</button></div>
+    <ol class="help">
+      <li>Guide the <b>boy with the jewellery trolley</b> to the glowing <b>EXIT</b> door on the right.</li>
+      <li><b>Drag</b> a counter or sofa along its length. Long-side-across pieces slide left/right, long-side-down pieces slide up/down.</li>
+      <li><b>Chairs</b> move in all 4 directions. <b>Marble pillars</b> never move.</li>
+      <li>One drag = one move, however far it slides. Beat the <b>PAR</b> for 3 stars.</li>
+      <li>Laptop: click a piece, then use the <kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> keys. <kbd>Z</kbd> = undo.</li>
+    </ol>
+    <button class="cta" data-close>Let's play</button>
+  </div>
+</div>
+
+<!-- Win -->
+<div class="modal" id="m-win">
+  <div class="sheet win">
+    <div class="burst">✨💎✨</div>
+    <h2 id="win-title">Showroom Cleared!</h2>
+    <div class="win-stars" id="win-stars"></div>
+    <p id="win-text"></p>
+    <div class="row">
+      <button class="cta ghost" id="btn-replay">Replay</button>
+      <button class="cta" id="btn-next">Next Level ➜</button>
+    </div>
+  </div>
+</div>
+
+<!-- Final -->
+<div class="modal" id="m-final">
+  <div class="sheet win">
+    <div class="burst">🏆👑🏆</div>
+    <h2>Master of the Showroom!</h2>
+    <p>You cleared all 15 levels.</p>
+    <div class="final-stats">
+      <div><small>TOTAL STARS</small><b id="f-stars">0</b></div>
+      <div><small>TOTAL MOVES</small><b id="f-moves">0</b></div>
+    </div>
+    <div class="row">
+      <button class="cta ghost" id="btn-restart">Start over</button>
+      <button class="cta" id="btn-final-levels">Level map</button>
+    </div>
+  </div>
+</div>
+
+<div class="confetti" id="confetti"></div>
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="graphics.js"></script>
+<script src="levels.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
