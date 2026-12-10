@@ -31,7 +31,7 @@ A sliding-block puzzle set in a jewellery showroom. Teams slide Gold, Silver, Pl
    - Click **Deploy** and allow the permissions.
 5. Copy the **Web app URL**. It ends with `/exec`.
 6. Paste that URL into `config.js` as `API_URL: 'https://script.google.com/macros/s/.../exec'`, then commit and push.
-7. In GitHub, go to **Settings → Pages → Build and deployment → Source: GitHub Actions**. Every push to `main` then publishes the site through `.github/workflows/static.yml`.
+7. In GitHub, go to **Settings → Pages → Build and deployment → Source: GitHub Actions**. Every push to `main` then publishes the site through `.github/workflows/jekyll-gh-pages.yml`.
 
 After you change `Code.gs`, use **Deploy → Manage deployments → Edit (pencil) → Version: New version → Deploy**, so the same URL keeps working.
 
