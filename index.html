@@ -93,9 +93,10 @@
       <button class="tab on" data-tab="login" role="tab">Login</button>
       <button class="tab" data-tab="register" role="tab">Register</button>
     </div>
-    <form class="pane on" id="f-login" data-pane="login" autocomplete="on">
-      <label>Your name<input id="l-id" name="username" autocomplete="username" required maxlength="40" placeholder="Your own name (not the team name)"></label>
-      <label>Password<input id="l-pw" name="password" type="password" autocomplete="current-password" required maxlength="40" placeholder="Password is 1234"></label>
+    <form class="pane on" id="f-login" data-pane="login" autocomplete="off">
+      <label>Your name<input id="l-id" name="gm-player" autocomplete="off" autocapitalize="words" spellcheck="false" required maxlength="40" placeholder="Your own name (not the team name)"></label>
+      <!-- a plain text box masked with CSS: Chrome does not treat it as an account password, so no "data breach" or "save password" pop-ups -->
+      <label>Password<input id="l-pw" name="gm-code" type="text" class="masked" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required maxlength="40" placeholder="Password is 1234"></label>
       <button class="cta" type="submit" id="l-go">Login</button>
     </form>
     <form class="pane" id="f-register" data-pane="register" autocomplete="off">
