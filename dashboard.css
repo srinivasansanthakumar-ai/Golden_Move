@@ -93,3 +93,15 @@ tr.click{cursor:pointer}tr.click:hover td{background:rgba(255,255,255,.04)}
 @media (max-width:520px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.top-r{width:100%}.lvrow{grid-template-columns:44px minmax(0,1fr) 78px}.tier{grid-template-columns:64px minmax(0,1fr) 96px}
   .card-h input{width:120px}table{font-size:12px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* team activity additions */
+.bar.dual{position:relative}.bar.dual i{position:absolute;left:0;top:0;bottom:0}
+.bar.dual i.best{background:rgba(255,231,160,.28)}
+.pips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px}
+.pip{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--panel2);color:var(--muted);white-space:nowrap}
+.pip.on{color:var(--ok)}.pip.on::before{content:'● '}
+.pip.low{background:rgba(251,113,133,.16);color:#fda4af}
+.tl{color:var(--gold2);font-size:1.05em}
+.chip.warnc{background:rgba(251,113,133,.16);color:#fda4af}
+.matrix td,.matrix th{white-space:nowrap}
+.matrix tr.teamline td{border-bottom:2px solid var(--gold)}
+.matrix small{font-size:11px}

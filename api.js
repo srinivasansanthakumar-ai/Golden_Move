@@ -10,7 +10,11 @@ const API = (() => {
     catch (err) { const e = new Error('Network problem. Check your internet connection.'); e.code = 'NETWORK'; throw e; }
     let j;
     try { j = await res.json(); } catch (err) { const e = new Error('Server returned an unexpected reply.'); e.code = 'NETWORK'; throw e; }
-    if (!j.ok) { const e = new Error(j.error || 'Request failed'); e.code = j.code || 'ERROR'; throw e; }
+    if (!j.ok || j.version !== 2) {
+      // the game needs backend v2 (member logins); an older Code.gs answers without "version": 2
+      if (j.version !== 2) { const e = new Error('The Google Sheet backend needs updating: paste the new Code.gs into Apps Script and deploy a new version (see README).'); e.code = 'OLD_BACKEND'; throw e; }
+      const e = new Error(j.error || 'Request failed'); e.code = j.code || 'ERROR'; throw e;
+    }
     return j;
   }
   // Login lasts only for the open page: a refresh or a new visit asks for login again.

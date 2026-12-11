@@ -47,6 +47,7 @@
       <div class="stat"><small>PAR</small><b id="st-par">0</b></div>
       <div class="stat"><small>TIME</small><b id="st-time">00:00</b></div>
     </div>
+    <div class="team-strip" id="team-strip" style="display:none"></div>
     <div class="legend">
       <div><i class="lg gold"></i>Gold — chains &amp; necklaces</div>
       <div><i class="lg silver"></i>Silver — kolusu (anklets)</div>
@@ -93,8 +94,8 @@
       <button class="tab" data-tab="register" role="tab">Register</button>
     </div>
     <form class="pane on" id="f-login" data-pane="login" autocomplete="on">
-      <label>Team name / ID<input id="l-id" name="username" autocomplete="username" required maxlength="40" placeholder="Your team name"></label>
-      <label>Password<input id="l-pw" name="password" type="password" autocomplete="current-password" required maxlength="40" placeholder="Team password is 1234"></label>
+      <label>Your name<input id="l-id" name="username" autocomplete="username" required maxlength="40" placeholder="Your own name (not the team name)"></label>
+      <label>Password<input id="l-pw" name="password" type="password" autocomplete="current-password" required maxlength="40" placeholder="Password is 1234"></label>
       <button class="cta" type="submit" id="l-go">Login</button>
     </form>
     <form class="pane" id="f-register" data-pane="register" autocomplete="off">
@@ -103,7 +104,7 @@
         <select id="r-count"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
       </label>
       <div class="members" id="r-members"></div>
-      <p class="note">Your team logs in with the team name and password <b>1234</b>.</p>
+      <p class="note">Every member plays on their own device and logs in with <b>their own name</b> and password <b>1234</b>. The team score is the level <b>every</b> member has completed, so help each other!</p>
       <button class="cta" type="submit" id="r-go">Register team</button>
     </form>
     <p class="auth-msg" id="auth-msg" role="alert"></p>
@@ -153,6 +154,7 @@
       <li><b>Chairs</b> move in all 4 directions. <b>Marble pillars</b> never move.</li>
       <li>One drag = one move, however far it slides. Beat the <b>PAR</b> for 3 stars.</li>
       <li>Laptop: click a piece, then use the <kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> keys. <kbd>Z</kbd> = undo.</li>
+      <li><b>Team game:</b> each member plays on their own, but the <b>team level is the lowest level any member has completed</b>. Finishing alone does not win. Help teammates who are stuck, and ask for help when you are.</li>
     </ol>
     <button class="cta" data-close>Let's play</button>
   </div>

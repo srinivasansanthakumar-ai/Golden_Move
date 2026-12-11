@@ -6,15 +6,16 @@
   const CFG = window.GM_CONFIG || {};
 
   // ── who is playing ─────────────────────────────────────────────
-  // mode: 'team' (tracked in the sheet), 'admin' (unlimited, not tracked), 'guest' (offline practice)
-  let mode = 'guest', me = { team: 'Guest', members: [] };
+  // mode: 'player' (a team member, tracked in the sheet), 'admin' (unlimited, not tracked), 'guest' (offline practice)
+  let mode = 'guest', me = { player: 'Guest', team: '', members: [] };
+  let mates = [];   // teammates' progress from the server
   const isAdmin = () => mode === 'admin';
-  const isTeam = () => mode === 'team';
+  const isTeam = () => mode === 'player';
 
   // ── progress (per user, cached locally, server is the source of truth for teams) ──
   const blank = () => ({ unlocked: 1, stars: {}, best: {}, done: {}, resetsLeft: 2, skipsLeft: 2, totalMoves: 0, sound: true });
   let save = blank();
-  const saveKey = () => 'golden-move-v3:' + (isAdmin() ? 'admin' : me.team.toLowerCase());
+  const saveKey = () => 'golden-move-v3:' + (isAdmin() ? 'admin' : me.player.toLowerCase());
   function loadSave() {
     save = blank();
     try { const s = JSON.parse(localStorage.getItem(saveKey())); if (s) save = Object.assign(blank(), s); } catch (e) {}
@@ -337,7 +338,9 @@
       if (cur === LEVELS.length - 1) return finale();
       $('win-title').textContent = lvl.isDemo ? 'Tutorial complete!' : `Level ${pad(lvl.id)} cleared!`;
       $('win-stars').innerHTML = [1, 2, 3].map((i) => `<i class="${i <= st ? 'on' : ''}">★</i>`).join('');
-      $('win-text').innerHTML = `${moves} move${moves === 1 ? '' : 's'} · par ${lvl.par} · ${fmt(secs)}` + (moves <= lvl.par ? '<br><b style="color:#4ade80">Perfect — you matched the best solution!</b>' : '');
+      const behindNames = isTeam() ? mates.filter((m) => m.name.toLowerCase() !== me.player.toLowerCase() && m.completed < cur).map((m) => esc(m.name)) : [];
+      $('win-text').innerHTML = `${moves} move${moves === 1 ? '' : 's'} · par ${lvl.par} · ${fmt(secs)}` + (moves <= lvl.par ? '<br><b style="color:#4ade80">Perfect — you matched the best solution!</b>' : '')
+        + (behindNames.length ? `<br><span style="color:#ffe7a0">Team tip: ${behindNames.join(', ')} ${behindNames.length > 1 ? 'are' : 'is'} behind you. The team only moves up when everyone clears the level. Go and help!</span>` : '');
       open('m-win');
     }, 1250));
   }
@@ -361,7 +364,7 @@
   }
 
   // ── reporting to the Google Sheet (teams only) ─────────────────
-  const OUTBOX = () => 'gm-outbox:' + me.team.toLowerCase();
+  const OUTBOX = () => 'gm-outbox:' + me.player.toLowerCase();
   function report(lvl, extra) {
     if (!isTeam()) return;
     const now = Date.now();
@@ -391,6 +394,7 @@
         try {
           const r = await API.call('levelDone', Object.assign({ token: me.token }, item));
           if (r.progress) { save.resetsLeft = r.progress.resetsLeft; save.skipsLeft = r.progress.skipsLeft; persist(); hud(); }
+          if (r.teammates) setMates(r.teammates);
         } catch (err) {
           if (err.code === 'USER') { toast('⚠ ' + err.message); } // e.g. no skips left: drop it
           else { handleApiError(err); break; }                  // network: keep and retry later
@@ -404,7 +408,7 @@
   function sendHeartbeat() {
     if (!isTeam()) return;
     API.call('heartbeat', { token: me.token, level: cur, moves, elapsed: secs, status: solved ? 'cleared' : 'playing' })
-      .then(() => setSync('Live sync ✓ ' + new Date().toLocaleTimeString()))
+      .then((r) => { if (r && r.teammates) setMates(r.teammates); setSync('Live sync ✓ ' + new Date().toLocaleTimeString()); })
       .catch(handleApiError);
     flushOutbox();
   }
@@ -437,6 +441,35 @@
       b.addEventListener('click', () => !locked && loadLevel(i));
       g.appendChild(b);
     });
+  }
+
+  // ── teammates: the team is only as far as its last member ──────
+  function setMates(list) {
+    mates = Array.isArray(list) ? list : [];
+    const box = $('team-strip');
+    if (!box) return;
+    box.style.display = isTeam() && mates.length ? '' : 'none';
+    box.innerHTML = isTeam() && mates.length ? teamHtml(false) : '';
+  }
+  function teamHtml(long) {
+    if (!mates.length) return '';
+    const teamLevel = Math.min(...mates.map((m) => m.completed));
+    const behind = mates.filter((m) => m.completed === teamLevel);
+    const meKey = me.player.toLowerCase();
+    const rows = mates.map((m) => {
+      const isMe = m.name.toLowerCase() === meKey;
+      const st = m.online ? `<i class="dot on"></i>` : `<i class="dot"></i>`;
+      return `<span class="mate${isMe ? ' me' : ''}${m.completed === teamLevel && mates.length > 1 ? ' low' : ''}">${st}${esc(isMe ? 'You' : m.name)} <b>${m.completed}</b></span>`;
+    }).join('');
+    const meRow = mates.find((m) => m.name.toLowerCase() === meKey);
+    let tip = '';
+    if (mates.length > 1 && meRow) {
+      if (meRow.completed > teamLevel) tip = `You're ahead. Help ${behind.filter((m) => m.name.toLowerCase() !== meKey).map((m) => esc(m.name)).join(', ')} so the team moves up.`;
+      else if (mates.some((m) => m.completed > meRow.completed)) tip = 'Stuck? Ask a teammate who has already cleared this level.';
+      else tip = 'Team level moves only when every member clears a level.';
+    }
+    return `<div class="ts-head"><span>👥 ${esc(me.team)}</span><span class="ts-level">Team level <b>${teamLevel}</b>/15</span></div>
+      <div class="ts-mates">${rows}</div>${tip ? `<div class="ts-tip">${tip}</div>` : ''}${long ? '<p class="ts-note">Numbers show levels completed. Team score = the lowest number in the team.</p>' : ''}`;
   }
 
   // ── login / register / admin ───────────────────────────────────
@@ -485,16 +518,22 @@
     if (members.some((m) => !m)) { msg.textContent = 'Please enter every member\'s name.'; return; }
     busy($('r-go'), async () => {
       const r = await API.call('register', { team: $('r-team').value.trim(), count: members.length, members });
-      enter(r, true);
+      $('f-register').reset(); buildMemberInputs();
+      switchTab('login');
+      $('l-id').value = r.members[0] || ''; $('l-pw').value = '';
+      msg.className = 'auth-msg ok';
+      msg.innerHTML = `Team <b>${esc(r.team)}</b> is registered! Each member now logs in on their own phone or laptop with <b>their own name</b> (${r.members.map(esc).join(', ')}) and password <b>${esc(r.password || '1234')}</b>.`;
     });
   });
   $('btn-offline').addEventListener('click', () => { API.session.clear(); enter({ role: 'guest', team: 'Guest' }); });
 
   function enter(r, fresh) {
-    mode = r.role; me = { team: r.team, token: r.token, members: r.members || [] };
-    if (mode !== 'guest') API.session.set({ token: r.token, role: r.role, team: r.team, members: me.members });
+    mode = r.role; me = { player: r.player || 'Guest', team: r.team || '', token: r.token, members: r.members || [] };
+    if (mode !== 'guest') API.session.set({ token: r.token, role: r.role, player: me.player, team: me.team, members: me.members });
     document.body.classList.toggle('is-admin', isAdmin());
-    $('user-name').innerHTML = isAdmin() ? 'Admin<span class="role-badge">∞</span>' : esc(me.team);
+    document.body.classList.toggle('is-player', isTeam());
+    $('user-name').innerHTML = isAdmin() ? 'Admin<span class="role-badge">∞</span>' : esc(me.player);
+    setMates(r.teammates || []);
     loadSave();
     if (isTeam()) applyServerProgress(r.progress);
     authEl.classList.remove('open');
@@ -513,7 +552,6 @@
     const resumed = resumeBoard(last);
     if (!first && !fresh) toast(resumed ? `Welcome back! Continuing Level ${pad(target)} from move ${moves}` : `Welcome back! Continuing from Level ${pad(target)}`);
     if (first && !isAdmin()) setTimeout(() => open('m-help'), 300);
-    if (fresh) toast(`Welcome, ${me.team}! Your password is 1234`);
     startHeartbeat(); flushOutbox();
   }
   $('go-game').addEventListener('click', () => startGame());
@@ -524,17 +562,17 @@
     stopHeartbeat(); stopTimer();
     if (s && s.token && !silent) API.call('logout', { token: s.token }).catch(() => {});
     API.session.clear();
-    mode = 'guest'; me = { team: 'Guest', members: [] };
-    document.body.classList.remove('is-admin');
+    mode = 'guest'; me = { player: 'Guest', team: '', members: [] }; setMates([]);
+    document.body.classList.remove('is-admin', 'is-player');
     closeAll(); showAuth('login');
   }
   $('btn-logout').addEventListener('click', () => logout());
   $('admin-logout').addEventListener('click', () => logout());
   $('btn-user').addEventListener('click', () => {
-    $('u-title').textContent = isAdmin() ? 'Admin' : me.team;
+    $('u-title').textContent = isAdmin() ? 'Admin' : me.player;
     $('u-members').innerHTML = isAdmin() ? 'All levels unlocked · unlimited undo, reset and skip. Admin play is not recorded.'
       : mode === 'guest' ? 'Offline practice — nothing is saved to the sheet.'
-      : `<b>Members:</b> ${me.members.map(esc).join(', ') || '—'}`;
+      : `<b>Team:</b> ${esc(me.team)}<br>${teamHtml(true)}`;
     if (mode === 'guest') $('btn-logout').textContent = 'Back to login'; else $('btn-logout').textContent = 'Log out';
     open('m-user');
   });
@@ -563,7 +601,7 @@
     } catch (err) {
       if (err.code === 'AUTH') { API.session.clear(); showAuth('login'); }
       else { // network down: continue with the cached session, sync later
-        enter({ role: s.role, team: s.team, token: s.token, members: s.members });
+        enter({ role: s.role, player: s.player, team: s.team, token: s.token, members: s.members });
         setSync('Offline — results will sync when the connection is back');
       }
     }
