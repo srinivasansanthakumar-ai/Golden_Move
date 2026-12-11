@@ -2,7 +2,8 @@
   --bg0:#07081a; --bg1:#141032; --gold:#f5c542; --gold2:#ffe7a0; --rose:#ff5b8a;
   --glass:rgba(255,255,255,.06); --glass2:rgba(255,255,255,.11); --line:rgba(255,231,160,.22);
   --txt:#f6f1ff; --muted:#a9a3c9; --ok:#4ade80;
-  --board: min(calc(100vw - 52px), calc(100dvh - 300px));
+  --board: min(calc((100vw - 52px) / 1.07), calc(100dvh - 300px));
+  --door: min(34px, max(22px, calc(var(--wall) * 2.3)));
   --wall: calc(var(--board) * .035);
   --cell: calc(var(--board) / 6);
   font-family: Poppins, system-ui, -apple-system, Segoe UI, sans-serif;
@@ -26,17 +27,18 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 
 /* ── App layout (mobile first) ── */
 .app{position:relative;z-index:1;height:100dvh;display:grid;
-  grid-template-rows:auto auto 1fr auto;grid-template-areas:"top" "info" "stage" "ctrl";
+  grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr auto;grid-template-areas:"top" "info" "stage" "ctrl";
   padding:max(8px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom));gap:8px;max-width:1500px;margin:0 auto}
-.topbar{grid-area:top;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.brand{display:flex;align-items:center;gap:10px}
+.topbar{grid-area:top;display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 auto}
+.brand>div:last-child{min-width:0}
 .brand-gem{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;
   background:linear-gradient(135deg,#ffe7a0,#c9971c);box-shadow:0 6px 20px rgba(245,197,66,.35), inset 0 1px 0 #fff}
 .brand h1{font-family:Cinzel,serif;font-size:clamp(15px,4.2vw,24px);letter-spacing:2px;
   background:linear-gradient(90deg,#fff3c4,#f5c542 50%,#fff3c4);-webkit-background-clip:text;background-clip:text;color:transparent;background-size:200%;animation:shine 6s linear infinite}
 @keyframes shine{to{background-position:200% 0}}
 .brand p{font-size:10px;letter-spacing:3px;color:var(--muted);text-transform:uppercase}
-.top-actions{display:flex;gap:6px}
+.top-actions{display:flex;gap:6px;flex:none}
 .chip-btn{display:flex;align-items:center;gap:6px;height:38px;min-width:38px;padding:0 10px;border-radius:12px;
   background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(10px);font-weight:600;font-size:13px;transition:.2s}
 .chip-btn span{font-size:16px}
@@ -47,13 +49,13 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   box-shadow:0 10px 40px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08)}
 
 /* info panel — compact on mobile */
-.info-panel{grid-area:info;display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"pill title stats" "pill diff stats";
+.info-panel{grid-area:info;min-width:0;display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"pill title stats" "pill diff stats";
   align-items:center;gap:2px 10px;padding:8px 10px}
 .level-pill{grid-area:pill;display:flex;flex-direction:column;align-items:center;justify-content:center;width:56px;height:56px;border-radius:16px;
   background:linear-gradient(145deg,#ffe7a0,#c9971c);color:#3b2a00;box-shadow:0 6px 18px rgba(245,197,66,.35)}
 .lp-label{font-size:8px;font-weight:800;letter-spacing:2px}
 .lp-num{font-family:Cinzel,serif;font-size:22px;font-weight:900;line-height:1}
-.lvl-title{grid-area:title;font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lvl-title{grid-area:title;min-width:0;font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .diff{grid-area:diff;display:flex;align-items:center;gap:8px;font-size:11px}
 .diff-bar{flex:1;max-width:120px;height:6px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}
 .diff-bar i{display:block;height:100%;width:10%;border-radius:9px;background:linear-gradient(90deg,#4ade80,#facc15,#fb7185,#c026d3);background-size:400% 100%;transition:.5s}
@@ -68,7 +70,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .hint-banner{font-size:12px;color:var(--gold2);background:rgba(245,197,66,.12);border:1px solid var(--line);padding:6px 12px;border-radius:999px;margin-bottom:10px;text-align:center;display:none}
 .hint-banner.show{display:block;animation:pop .4s}
 .board-shell{perspective:1400px}
-.board-walls{position:relative;padding:var(--wall);border-radius:calc(var(--wall)*1.4);
+.board-walls{position:relative;margin-right:calc(var(--door) - var(--wall)*.2);padding:var(--wall);border-radius:calc(var(--wall)*1.4);
   background:linear-gradient(145deg,#5b4313,#2a1d05 60%,#6b5017);
   box-shadow:0 30px 60px rgba(0,0,0,.6),0 0 0 2px rgba(255,231,160,.35), inset 0 2px 0 rgba(255,255,255,.25), 0 0 80px rgba(245,197,66,.12);
   transform:rotateX(8deg);transform-origin:50% 100%}
@@ -113,7 +115,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 @keyframes spin{to{transform:rotate(360deg)}}
 .piece.idle .boy .head{animation:bob 1.2s ease-in-out infinite alternate}
 
-.exit-door{position:absolute;right:calc(var(--wall)*-2.1);width:max(22px,calc(var(--wall)*2.3));display:flex;flex-direction:column;align-items:center;justify-content:center;
+.exit-door{position:absolute;right:calc(var(--wall)*.2 - var(--door));width:var(--door);display:flex;flex-direction:column;align-items:center;justify-content:center;
   border-radius:8px;background:linear-gradient(180deg,#22c55e,#15803d);box-shadow:0 0 22px rgba(74,222,128,.75), inset 0 1px 0 rgba(255,255,255,.4);
   color:#fff;font-weight:900;z-index:1;animation:exitGlow 1.6s ease-in-out infinite}
 .exit-door span{writing-mode:vertical-rl;font-size:max(8px,calc(var(--cell)*.13));letter-spacing:2px}
@@ -181,12 +183,20 @@ kbd{display:inline-block;padding:0 6px;margin:0 2px;border-radius:5px;background
 .toast.show{opacity:1;transform:translateX(-50%)}
 
 /* ── Phones ── */
+@media (max-width:899px), (max-height:559px){
+  .toast{top:calc(env(safe-area-inset-top) + 8px);bottom:auto;transform:translateX(-50%) translateY(-20px);max-width:calc(100vw - 24px);text-align:center}
+  .toast.show{transform:translateX(-50%)}
+}
 @media (max-width:520px){
-  .brand h1{white-space:nowrap;font-size:clamp(14px,4.6vw,20px);letter-spacing:1px}
-  .brand p{font-size:8px;letter-spacing:2px;white-space:nowrap}
-  .brand-gem{width:34px;height:34px;font-size:17px}
-  .chip-btn{height:34px;min-width:34px;padding:0 8px}
-  .board-walls{margin-right:14px}
+  .brand{gap:8px}
+  .brand h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(12px,4.2vw,18px);letter-spacing:.5px}
+  .brand p{display:none}
+  .brand-gem{width:32px;height:32px;font-size:16px;flex:none;border-radius:10px}
+  .top-actions{gap:4px}
+  .chip-btn{height:34px;min-width:34px;padding:0 7px;border-radius:10px}
+  .chip-btn span{font-size:15px}
+  .user-chip em{display:none!important}
+  .stats{gap:4px}.stat{min-width:44px}
 }
 /* ── Small phones ── */
 @media (max-width:380px){
@@ -198,7 +208,7 @@ kbd{display:inline-block;padding:0 6px;margin:0 2px;border-radius:5px;background
 /* ── Tablet / laptop / desktop: 3-column layout ── */
 @media (min-width:900px) and (min-height:560px){
   :root{ --board: min(calc(100vw - 680px), calc(100dvh - 170px), 720px); }
-  .app{grid-template-columns:290px 1fr 290px;grid-template-rows:auto 1fr;grid-template-areas:"top top top" "info stage ctrl";padding:20px 28px;gap:20px}
+  .app{grid-template-columns:290px minmax(0,1fr) 290px;grid-template-rows:auto 1fr;grid-template-areas:"top top top" "info stage ctrl";padding:20px 28px;gap:20px}
   .chip-btn em{display:inline}
   .brand-gem{width:48px;height:48px;font-size:24px}
   .info-panel{display:flex;flex-direction:column;align-items:stretch;gap:16px;padding:22px;align-self:center}
@@ -276,7 +286,7 @@ kbd{display:inline-block;padding:0 6px;margin:0 2px;border-radius:5px;background
 body.is-admin .admin-only{display:flex!important}
 a.chip-btn{text-decoration:none;color:inherit}
 .user-chip em{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media (max-width:520px){.user-chip em{display:inline;max-width:70px;font-size:11px}}
+
 .u-members{color:var(--muted);font-size:14px;line-height:1.6}.u-sync{font-size:12px;color:var(--muted);margin-top:8px}
 .role-badge{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800;background:var(--rose);color:#fff;vertical-align:middle}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
